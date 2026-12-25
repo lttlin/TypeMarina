@@ -24,7 +24,7 @@ The longest line and the full block height set a ceiling on the size of every li
 
 ## Run and test
 
-Open \`index.html\` directly in a browser. With Node.js 22 or newer, run \`npm test\` for the core logic and \`npm run build\` for a static copy in \`dist/\`. No package installation is needed.
+Open `index.html` directly in a browser. With Node.js 22 or newer, run `npm test` for the core logic and `npm run build` for a static copy in `dist/`. No package installation is needed.
 
 Inspiration · [lemomo-ai/lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar). The implementation and sample data here are independent.
 
