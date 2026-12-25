@@ -1,90 +1,195 @@
 'use strict'
+
 const $ = (id) => document.getElementById(id)
 const val = (id) => Number($(id).value)
-let cn = navigator.language.toLowerCase().startsWith('zh')
-const tr = (en, zh) => (cn ? zh : en)
-function update() {
-  document.documentElement.lang = tr('en', 'zh')
-  $('lang').textContent = tr('中文', 'EN')
-  document
-    .querySelectorAll('input[type=range]')
-    .forEach((el) => ($(el.id + 'Value').textContent = el.value))
-  render()
+const languageKey = 'typemarina.language.v1'
+const art = $('art')
+const preview = art.getContext('2d')
+// Only the clean sheet is encoded. Keep its font fallback independent of UI language.
+const sheet = document.createElement('canvas')
+sheet.lang = 'zh-Hans'
+const printCtx = sheet.getContext('2d')
+const inks = [
+  ['#ff532c', '#171719', '#fff0cf'],
+  ['#1438bc', '#f7e7bc', '#ff7454'],
+  ['#161719', '#fef6da', '#badb66'],
+]
+
+let strings, headline, layout
+let saving = false, failed = false
+
+function translate(key, value) {
+  return strings[key].replace('{n}', value)
 }
-function init() {
-  $('lang').onclick = () => {
-    cn = !cn
-    update()
+
+// Avoid repeating identical announcements on every keystroke.
+function setText(id, text) {
+  const el = $(id)
+  if (el.textContent !== text) el.textContent = text
+}
+
+function updateLanguage() {
+  const choice = $('lang').value
+  const language = choice === 'auto'
+    ? detectLanguage(navigator.languages, navigator.language)
+    : choice
+  document.documentElement.lang = language
+  strings = messages[language]
+  for (const el of document.querySelectorAll('[data-i18n]')) {
+    el.textContent = strings[el.dataset.i18n]
   }
-  document.querySelector('main').addEventListener('input', (event) => {
-    if (event.target.type !== 'file') update()
-  })
-  update()
-}
-function download(name, data, type) {
-  const url = URL.createObjectURL(
-    data instanceof Blob ? data : new Blob([data], { type }),
-  )
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 30000)
-}
-
-function png(canvas, name) {
-  canvas.toBlob((blob) => {
-    if (blob) download(name + '.png', blob)
-    else $('status').textContent = tr('PNG export failed', 'PNG 导出失败')
-  })
-}
-
-const art = $('art'),
-  g = art.getContext('2d')
-
-function render(exporting = false) {
-  const [paper, ink, accent] = [
-    ['#ff532c', '#171719', '#fff0cf'],
-    ['#1438bc', '#f7e7bc', '#ff7454'],
-    ['#161719', '#fef6da', '#badb66'],
-  ][val('color')]
-  g.fillStyle = paper
-  g.fillRect(0, 0, 1800, 2250)
-  g.fillStyle = accent
-  g.beginPath()
-  g.arc(1360, 480, 330, 0, 7)
-  g.fill()
-  g.fillStyle = paper
-  for (let i = 0; i < 16; i++) g.fillRect(1000, 465 + i * 22, 705, 5 + i * 0.85)
-  g.fillStyle = ink
-  g.font = 'bold 44px monospace'
-  g.fillText('TYPE MARINA    /    0' + (val('color') + 1), 108, 145)
-  const lines = $('words').value.replace(/\r/g, '').split('\n'),
-    gap = val('space') / 100
-  const face = 'px Helvetica Neue,Arial,PingFang SC,sans-serif'
-  g.font = '900 100' + face
-  const width = Math.max(...lines.map((l) => g.measureText(l).width)),
-    sz = fitText(width, lines.length, gap, val('size'))
-  g.font = '900 ' + sz + face
-  lines.forEach((line, i) =>
-    g.fillText(line, 108, 2098 - (lines.length - 1 - i) * sz * gap, 1580),
-  )
-  if (!exporting && $('guides').checked) {
-    g.fillStyle = ink + '44'
-    for (let i = 0; i <= 6; i++) g.fillRect(108 + i * 264, 0, 2, 2250)
-    for (const y of [194, 2124]) g.fillRect(0, y, 1800, 2)
+  for (const el of document.querySelectorAll('[data-label]')) {
+    el.setAttribute('aria-label', strings[el.dataset.label])
   }
-  $('status').textContent =
-    '1800 × 2250   /   ' +
-    sz +
-    ' px   /   ' +
-    lines.length +
-    tr(' lines', ' 行')
-}
-$('save').onclick = () => {
-  render(true)
-  png(art, 'type-marina')
-  render()
+  if (layout) updateStatus()
 }
 
-init()
+function initLanguage() {
+  let preference
+  try {
+    preference = localStorage.getItem(languageKey)
+  } catch { /* Storage is optional, including on file: URLs. */ }
+  $('lang').value = languages.includes(preference) ? preference : 'auto'
+  $('lang').addEventListener('change', () => {
+    const choice = $('lang').value
+    try {
+      if (choice === 'auto') localStorage.removeItem(languageKey)
+      else localStorage.setItem(languageKey, choice)
+    } catch { /* Keep this session's selection in the control. */ }
+    updateLanguage()
+  })
+  window.addEventListener('languagechange', () => {
+    if ($('lang').value === 'auto') updateLanguage()
+  })
+  updateLanguage()
+}
+
+function updateStatus() {
+  const pixels = (n) => translate('pixels', n)
+  for (const [id, value] of [['size', pixels(val('size'))], ['space', translate('percent', val('space'))]]) {
+    setText(id + 'Value', value)
+    $(id).setAttribute('aria-valuetext', value)
+  }
+  $('count').textContent = headline.count > limit
+    ? translate('over', limit)
+    : headline.count + ' / ' + limit
+  setText('dimensions', pixels(art.width + ' × ' + art.height))
+  setText('actualSize', translate('actual', layout.size ? pixels(layout.size) : '—'))
+  const lines = headline.lines?.length
+  setText('lineCount', lines ? translate(lines === 1 ? 'oneLine' : 'lines', lines) : '')
+  $('words').setAttribute('aria-invalid', String(!!layout.error && layout.error !== 'unavailable'))
+  $('save').disabled = !!layout.error
+  $('save').setAttribute('aria-busy', String(saving))
+  $('save').setAttribute('aria-disabled', String(saving || !!layout.error))
+  $('saveLabel').textContent = saving ? strings.busy : strings.save
+
+  const bound = layout.error === 'tooLong' ? limit : pixels(minimumSize)
+  setText('problem', layout.error ? translate(layout.error, bound) : '')
+  const note = layout.reduced ? 'reduced' : layout.adjusted ? 'adjusted' : 'local'
+  $('feedback').classList.toggle('problem', failed)
+  setText('feedback', failed ? strings.failed : strings[note])
+}
+
+function drawPaper(paper, ink, accent) {
+  printCtx.fillStyle = paper
+  printCtx.fillRect(0, 0, sheet.width, sheet.height)
+  printCtx.fillStyle = accent
+  printCtx.beginPath()
+  printCtx.arc(1360, 480, 330, 0, Math.PI * 2)
+  printCtx.fill()
+  printCtx.fillStyle = paper
+  for (let i = 0; i < 16; i++) printCtx.fillRect(1000, 465 + i * 22, 705, 5 + i * 0.85)
+  printCtx.fillStyle = ink
+  printCtx.font = 'bold 44px monospace'
+  printCtx.fillText('TYPE MARINA    /    0' + (val('color') + 1), 108, 145)
+}
+
+function showPreview() {
+  if (!preview || !printCtx) return
+  preview.drawImage(sheet, 0, 0)
+  if (!$('guides').checked) return
+  const { left, right, top, bottom } = margins(art)
+  // Keep each guide about one CSS pixel wide even on a small phone.
+  const stroke = Math.ceil(art.width / (art.clientWidth || 450))
+  const half = Math.floor(stroke / 2)
+  preview.fillStyle = inks[val('color')][1] + '2a'
+  for (let i = 0; i <= 6; i++) {
+    preview.fillRect(left + i * (right - left) / 6 - half, 0, stroke, art.height)
+  }
+  for (const y of [top, bottom]) preview.fillRect(0, y - half, art.width, stroke)
+}
+
+function typeface(size) {
+  return '900 ' + size + 'px "Helvetica Neue", Arial, "PingFang SC", sans-serif'
+}
+
+function render() {
+  failed = false
+  headline = readHeadline($('words').value)
+  const format = sheets[$('ratio').value]
+  for (const canvas of [art, sheet]) {
+    if (canvas.width !== format.width) canvas.width = format.width
+    if (canvas.height !== format.height) canvas.height = format.height
+  }
+  if (!preview || !printCtx) {
+    layout = { error: 'unavailable' }
+    updateStatus()
+    return
+  }
+
+  drawPaper(...inks[val('color')])
+  layout = headline.error ? { error: headline.error } : layoutText({
+    lines: headline.lines,
+    sheet: format,
+    size: val('size'),
+    spacing: val('space'),
+    align: document.querySelector('[name="align"]:checked').value,
+  }, (text, size) => {
+    printCtx.font = typeface(size)
+    return printCtx.measureText(text)
+  })
+  if (layout.size) {
+    printCtx.font = typeface(layout.size)
+    for (const { text, x, y } of layout.rows) printCtx.fillText(text, x, y)
+  }
+  showPreview()
+  updateStatus()
+}
+
+function finishDownload(blob) {
+  try {
+    if (!blob) throw new Error()
+    const link = document.createElement('a')
+    const url = URL.createObjectURL(blob)
+    link.href = url
+    link.download = 'type-marina.png'
+    setTimeout(() => URL.revokeObjectURL(url), 30000)
+    link.click()
+  } catch {
+    failed = true
+  } finally {
+    saving = false
+    updateStatus()
+  }
+}
+
+$('save').addEventListener('click', () => {
+  if (saving || layout.error) return
+  saving = true
+  failed = false
+  updateStatus()
+  try {
+    sheet.toBlob(finishDownload, 'image/png')
+  } catch {
+    finishDownload(null)
+  }
+})
+
+document.querySelector('.tools').addEventListener('input', (event) => {
+  if (event.target === $('guides')) showPreview()
+  else render()
+})
+
+initLanguage()
+render()
+if ('ResizeObserver' in window) new ResizeObserver(showPreview).observe(art)
