@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TypeMarina — Bilingual poster typesetter</title>
+<meta name="description" content="Move one line break and see how the whole poster changes. Fit a headline into a 4:5 print with three ink combinations and an optional grid.">
+<link rel="canonical" href="https://lttlin.github.io/TypeMarina/">
+<link rel="help" href="https://lttlin.github.io/tools/typemarina/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="lttlin">
+<meta property="og:title" content="TypeMarina — Bilingual poster typesetter">
+<meta property="og:description" content="Move one line break and see how the whole poster changes. Fit a headline into a 4:5 print with three ink combinations and an optional grid.">
+<meta property="og:url" content="https://lttlin.github.io/TypeMarina/">
+<meta property="og:image" content="https://lttlin.github.io/share/TypeMarina.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="TypeMarina · Bilingual poster typesetter">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TypeMarina — Bilingual poster typesetter">
+<meta name="twitter:description" content="Move one line break and see how the whole poster changes. Fit a headline into a 4:5 print with three ink combinations and an optional grid.">
+<meta name="twitter:image" content="https://lttlin.github.io/share/TypeMarina.png">
+<meta name="twitter:image:alt" content="TypeMarina · Bilingual poster typesetter">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"TypeMarina","url":"https://lttlin.github.io/TypeMarina/","description":"Move one line break and see how the whole poster changes. Fit a headline into a 4:5 print with three ink combinations and an optional grid.","operatingSystem":"Any","browserRequirements":"JavaScript","applicationCategory":"UtilitiesApplication","screenshot":"https://lttlin.github.io/share/TypeMarina.png","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/lttlin/TypeMarina/blob/main/LICENSE","sameAs":"https://github.com/lttlin/TypeMarina","featureList":"Move one line break and see how the whole poster changes.","mainEntityOfPage":"https://lttlin.github.io/tools/typemarina/"}</script>
+    <meta
+      name="description"
+      content="Try a line break on a real poster. Typeset bilingual headlines on a measured grid, then export a print-sized PNG."
+    />
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./core.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="./mark.svg" width="32" height="32" alt="" /><b>TypeMarina</b
+      ><small
+        ><span data-en>Letterpress</span><span data-zh>字版工坊</span></small
+      >
+      <button id="lang" type="button" aria-label="English / 中文">中文</button>
+      <a href="https://github.com/lttlin/TypeMarina">GitHub ↗</a>
+    </header>
+    <main>
+      <section class="intro">
+        <h1>
+          <span data-en>Where does the line break?</span
+          ><span data-zh>这行字，断在哪儿？</span>
+        </h1>
+        <p>
+          <span data-en
+            >Return sets a hard break. Long lines shrink together to keep the
+            block on the sheet.</span
+          ><span data-zh
+            >按回车换行。遇到长句，整组标题会一起缩小，留住页边距。</span
+          >
+        </p>
+      </section>
+      <div class="desk">
+        <section class="stage">
+          <canvas width="1800" height="2250" id="art"></canvas>
+        </section>
+        <section class="tools">
+          <label
+            ><span data-en>Headline</span><span data-zh>标题</span
+            ><textarea id="words" maxlength="320">
+AFTER
+THE TIDE
+潮落之后</textarea>
+          </label>
+          <label
+            ><span data-en>Edition</span><span data-zh>纸色</span
+            ><select id="color">
+              <option value="0">Signal · 橙红</option>
+              <option value="1">Cobalt · 钴蓝</option>
+              <option value="2">Ink · 墨黑</option>
+            </select></label
+          >
+          <label class="dial"
+            ><span data-en>Type size</span><span data-zh>字号</span
+            ><output id="sizeValue">300</output
+            ><input
+              type="range"
+              id="size"
+              min="50"
+              max="420"
+              step="2"
+              value="300" /></label
+          ><label class="dial"
+            ><span data-en>Line spacing (%)</span><span data-zh>行距 (%)</span
+            ><output id="spaceValue">108</output
+            ><input
+              type="range"
+              id="space"
+              min="90"
+              max="160"
+              step="1"
+              value="108"
+          /></label>
+          <label
+            ><input id="guides" type="checkbox" checked />
+            <span data-en>Show grid on screen</span
+            ><span data-zh>在屏幕上显示网格</span></label
+          >
+          <button id="save" class="main">
+            <span data-en>Print to PNG</span><span data-zh>存为 PNG</span> ↓
+          </button>
+        </section>
+      </div>
+      <footer>
+        <span id="status" role="status"></span
+        ><span
+          ><span data-en>Preview grid stays off the print</span
+          ><span data-zh>导出的海报不带辅助线</span></span
+        >
+      </footer>
+    </main>
+  </body>
+</html>
