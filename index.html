@@ -11,90 +11,106 @@
     <link rel="icon" href="./mark.svg" />
     <link rel="stylesheet" href="./style.css" />
     <script defer src="./core.js"></script>
+    <script defer src="./locales.js"></script>
     <script defer src="./app.js"></script>
   </head>
   <body>
     <header>
-      <img src="./mark.svg" width="32" height="32" alt="" /><b>TypeMarina</b
-      ><small
-        ><span data-en>Letterpress</span><span data-zh>字版工坊</span></small
-      >
-      <button id="lang" type="button" aria-label="English / 中文">中文</button>
-      <a href="https://github.com/lttlin/TypeMarina">GitHub ↗</a>
+      <img src="./mark.svg" width="32" height="32" alt="" />
+      <b>TypeMarina</b>
+      <small data-i18n="workshop">Letterpress</small>
+      <select id="lang" aria-label="Language" data-label="language">
+        <option value="auto" data-i18n="auto">Auto</option>
+        <option value="en" lang="en">English</option>
+        <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+        <option value="zh-Hant" lang="zh-Hant">繁體中文</option>
+        <option value="ja" lang="ja">日本語</option>
+        <option value="ko" lang="ko">한국어</option>
+        <option value="es" lang="es">Español</option>
+      </select>
+      <a href="https://github.com/lttlin/TypeMarina">GitHub <span aria-hidden="true">↗</span></a>
     </header>
     <main>
       <section class="intro">
-        <h1>
-          <span data-en>Where does the line break?</span
-          ><span data-zh>这行字，断在哪儿？</span>
-        </h1>
-        <p>
-          <span data-en
-            >Return sets a hard break. Long lines shrink together to keep the
-            block on the sheet.</span
-          ><span data-zh
-            >按回车换行。遇到长句，整组标题会一起缩小，留住页边距。</span
-          >
-        </p>
+        <h1 data-i18n="title">Where does the line break?</h1>
+        <p data-i18n="intro">Press Enter to break a line. The whole headline scales to fit the margins.</p>
       </section>
       <div class="desk">
         <section class="stage">
-          <canvas width="1800" height="2250" id="art"></canvas>
+          <div class="board">
+            <canvas id="art" width="1800" height="2250" role="img"
+              aria-label="Poster preview" data-label="preview" aria-describedby="status"></canvas>
+          </div>
+          <div id="status" role="status" aria-atomic="true">
+            <span id="dimensions"></span>
+            <span id="actualSize"></span>
+            <span id="lineCount"></span>
+          </div>
         </section>
+
         <section class="tools">
-          <label
-            ><span data-en>Headline</span><span data-zh>标题</span
-            ><textarea id="words" maxlength="320">
-AFTER
+          <div>
+            <div class="pair">
+              <label for="words" data-i18n="headline">Headline</label>
+              <small id="count"></small>
+            </div>
+            <textarea id="words" rows="3" spellcheck="false" aria-describedby="count problem">AFTER
 THE TIDE
 潮落之后</textarea>
+            <p id="problem" role="status" class="problem"></p>
+          </div>
+          <div class="row">
+            <div>
+              <label for="ratio" data-i18n="format">Format</label>
+              <select id="ratio">
+                <option value="4:5" data-i18n="poster">4:5 · Poster</option>
+                <option value="1:1" data-i18n="square">1:1 · Square</option>
+                <option value="9:16" data-i18n="tall">9:16 · Tall</option>
+              </select>
+            </div>
+            <div>
+              <label for="color" data-i18n="edition">Edition</label>
+              <select id="color">
+                <option value="0" data-i18n="signal">Signal red</option>
+                <option value="1" data-i18n="cobalt">Cobalt blue</option>
+                <option value="2" data-i18n="ink">Ink black</option>
+              </select>
+            </div>
+          </div>
+          <fieldset id="align">
+            <legend data-i18n="alignment">Alignment</legend>
+            <div class="choices">
+              <label><input type="radio" name="align" value="left" checked /><span data-i18n="left">Left</span></label>
+              <label><input type="radio" name="align" value="center" /><span data-i18n="center">Center</span></label>
+              <label><input type="radio" name="align" value="right" /><span data-i18n="right">Right</span></label>
+            </div>
+          </fieldset>
+          <div>
+            <div class="pair">
+              <label for="size" data-i18n="size">Maximum type size</label>
+              <output id="sizeValue" for="size"></output>
+            </div>
+            <input type="range" id="size" min="50" max="420" step="2" value="300" />
+          </div>
+          <div>
+            <div class="pair">
+              <label for="space" data-i18n="spacing">Line spacing</label>
+              <output id="spaceValue" for="space"></output>
+            </div>
+            <input type="range" id="space" min="90" max="160" step="1" value="108" />
+          </div>
+          <label class="grid-toggle">
+            <input id="guides" type="checkbox" checked />
+            <span data-i18n="grid">Show grid in preview</span>
           </label>
-          <label
-            ><span data-en>Edition</span><span data-zh>纸色</span
-            ><select id="color">
-              <option value="0">Signal · 橙红</option>
-              <option value="1">Cobalt · 钴蓝</option>
-              <option value="2">Ink · 墨黑</option>
-            </select></label
-          >
-          <label class="dial"
-            ><span data-en>Type size</span><span data-zh>字号</span
-            ><output id="sizeValue">300</output
-            ><input
-              type="range"
-              id="size"
-              min="50"
-              max="420"
-              step="2"
-              value="300" /></label
-          ><label class="dial"
-            ><span data-en>Line spacing (%)</span><span data-zh>行距 (%)</span
-            ><output id="spaceValue">108</output
-            ><input
-              type="range"
-              id="space"
-              min="90"
-              max="160"
-              step="1"
-              value="108"
-          /></label>
-          <label
-            ><input id="guides" type="checkbox" checked />
-            <span data-en>Show grid on screen</span
-            ><span data-zh>在屏幕上显示网格</span></label
-          >
-          <button id="save" class="main">
-            <span data-en>Print to PNG</span><span data-zh>存为 PNG</span> ↓
-          </button>
+          <div>
+            <button id="save" type="button" aria-describedby="problem feedback" disabled>
+              <span id="saveLabel">Download PNG</span><span aria-hidden="true">↓</span>
+            </button>
+            <p id="feedback" role="status" aria-atomic="true"></p>
+          </div>
         </section>
       </div>
-      <footer>
-        <span id="status" role="status"></span
-        ><span
-          ><span data-en>Preview grid stays off the print</span
-          ><span data-zh>导出的海报不带辅助线</span></span
-        >
-      </footer>
     </main>
   </body>
 </html>
