@@ -2,13 +2,31 @@
   --ink: #212022;
   --bg: #f7f4ed;
   --accent: #222127;
+  --board: #e7e2d9;
   --line: color-mix(in srgb, var(--ink) 24%, transparent);
   --muted: color-mix(in srgb, var(--ink) 76%, var(--bg));
   --paper: color-mix(in srgb, var(--ink) 5%, var(--bg));
   --warning: #992d16;
 }
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ink: #f7f4ed;
+    --bg: #1c1b1d;
+    --accent: #f7f4ed;
+    --board: #343235;
+    --warning: #ffad97;
+  }
+}
 * {
   box-sizing: border-box;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 html {
   background: var(--bg);
@@ -17,11 +35,11 @@ html {
   font: 16px/1.45 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-body, h1, p, fieldset, legend, input {
+body, h1, h2, p, fieldset, legend, input {
   margin: 0;
   padding: 0;
 }
-header, .pair, .grid-toggle, #status {
+header, .pair, .safe-heading, .margin-actions, .margin-actions label, #status {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -87,8 +105,15 @@ p {
   grid-column: 2;
   grid-row: 1;
 }
+@media (min-width: 801px) and (min-height: 560px) {
+  .stage {
+    position: sticky;
+    top: 16px;
+  }
+}
 .board {
-  background: #e7e2d9;
+  position: relative;
+  background: var(--board);
   padding: 26px;
 }
 canvas {
@@ -115,7 +140,7 @@ canvas {
 }
 .tools {
   display: grid;
-  gap: 16px;
+  gap: 12px;
 }
 .tools > *, .row > *, fieldset {
   min-width: 0;
@@ -136,8 +161,19 @@ small, #feedback, #problem {
   font-size: 13px;
   line-height: 1.55;
 }
-#problem:empty {
+#problem {
+  position: absolute;
+  top: 60%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(90%, 380px);
   margin: 0;
+}
+#problem:not(:empty) {
+  padding: 12px 14px;
+  border-left: 3px solid var(--warning);
+  background: var(--bg);
+  box-shadow: 0 4px 12px #21160926;
 }
 #count {
   font-variant-numeric: tabular-nums;
@@ -151,7 +187,7 @@ textarea, select, button {
   background: var(--bg);
   padding: 9px;
 }
-select, button, .choices label, .grid-toggle, input {
+select, button, .choices label, .margin-actions label, input {
   cursor: pointer;
 }
 .tools select, textarea {
@@ -221,7 +257,7 @@ fieldset {
 }
 .choices input:checked + span, button {
   background: var(--accent);
-  color: white;
+  color: var(--bg);
   border-color: transparent;
 }
 input {
@@ -240,8 +276,54 @@ input[type='checkbox'] {
 output {
   font: 600 14px ui-monospace, monospace;
 }
-.grid-toggle {
-  min-height: 26px;
+#margins {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.safe-heading {
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.safe-heading h2 {
+  font-size: 15px;
+}
+#safeSize, #margins .pair span {
+  color: var(--muted);
+  font: 600 13px ui-monospace, monospace;
+  white-space: nowrap;
+}
+#resetMargins {
+  margin-left: auto;
+  gap: 4px;
+  padding: 5px 8px;
+  width: auto;
+  min-height: 34px;
+  font-size: 13px;
+  color: var(--ink);
+  background: transparent;
+  border-color: var(--line);
+}
+#resetMargins:hover {
+  background: var(--paper);
+}
+#margins .pair {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+#clearance {
+  display: block;
+  margin-top: 2px;
+}
+.margin-actions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-top: 6px;
+}
+.margin-actions label {
+  gap: 7px;
+  min-height: 34px;
 }
 button {
   padding: 14px 19px;
@@ -297,6 +379,12 @@ button[aria-busy='true'] {
   .board {
     padding: 14px;
   }
+  .margin-actions label, #resetMargins {
+    min-height: 40px;
+  }
+  input[type='range'] {
+    min-height: 34px;
+  }
   canvas {
     max-height: min(38vh, 360px);
   }
@@ -312,6 +400,12 @@ button[aria-busy='true'] {
   }
 }
 @media (max-width: 370px) {
+  #safeSize, #margins .pair span {
+    font-size: 12px;
+  }
+  .margin-actions label {
+    font-size: 13px;
+  }
   .row {
     gap: 8px;
   }
