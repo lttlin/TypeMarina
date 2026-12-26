@@ -93,3 +93,69 @@ test('rejects impossible widths and heights, fits the last valid pixel and recov
   assert.ok(layout(lines, { sheet: sheets['9:16'], spacing: 160 }).size >= minimumSize)
   assert.equal(layout(['T'], { size: 50 }).size, 50)
 })
+
+test('margins preserve the original layout and protect the imprint on every format', () => {
+  for (const sheet of Object.values(sheets)) {
+    const { width, height } = sheet
+    assert.deepEqual(margins(sheet), { left: 108, right: 1692, top: 194, bottom: height - 126 })
+    assert.deepEqual(margins(sheet, 0, 0), { left: 0, right: width, top: 194, bottom: height })
+    assert.deepEqual(margins(sheet, 360, 360), {
+      left: 360, right: 1440, top: 360, bottom: height - 360,
+    })
+    assert.deepEqual(margins(sheet, NaN, Infinity), margins(sheet))
+    assert.deepEqual(margins(sheet, -1, 9999), margins(sheet, 0, 720))
+    for (const y of [193, 194, 195, 720]) {
+      assert.equal(margins(sheet, 0, y).top, Math.max(y, 194))
+      assert.equal(margins(sheet, 0, y).bottom, height - y)
+    }
+  }
+})
+
+test('ink, diacritics and blank rows fit the same custom box at all alignments', () => {
+  const lines = ['', '潮落之后', 'AFTER', '', '👩🏽‍🚀', 'Été', '']
+  for (const sheet of Object.values(sheets)) {
+    for (const [x, y] of [[0, 0], [720, 0], [0, 720], [347, 221], [720, 720]]) {
+      const box = margins(sheet, x, y)
+      for (const align of ['left', 'center', 'right']) {
+        const result = layout(lines, { box, align, spacing: 160, size: 420 })
+        assert.ok(result.size >= minimumSize)
+        assert.deepEqual(result.rows.map(row => row.text), lines)
+        for (const row of result.rows) {
+          const m = measure(row.text, result.size)
+          assert.ok(row.y - m.actualBoundingBoxAscent >= box.top)
+          assert.ok(row.y + m.actualBoundingBoxDescent <= box.bottom)
+          if (!row.text) continue
+          const left = row.x - m.actualBoundingBoxLeft
+          const right = row.x + m.actualBoundingBoxRight
+          assert.ok(left >= box.left && right <= box.right)
+          if (align === 'left') assert.ok(left - box.left < 5)
+          if (align === 'center') assert.ok(Math.abs(left + right - sheet.width) <= 1)
+          if (align === 'right') assert.ok(box.right - right < 5)
+        }
+      }
+    }
+  }
+})
+
+test('tight spacing preserves empty line steps but separates adjacent visible lines', () => {
+  const { rows, adjusted } = layout(['', 'A', ' ', '字', ''], { size: 100, spacing: 90 })
+  assert.equal(adjusted, false)
+  assert.deepEqual(rows.map(row => row.y - rows[0].y), [0, 90, 180, 270, 360])
+  const pair = layout(['A', '字'], { size: 100, spacing: 90 })
+  assert.equal(pair.adjusted, true)
+  assert.ok(pair.rows[1].y - pair.rows[0].y > 100)
+})
+
+test('both margins constrain type, with explicit errors at the last fitting pixel', () => {
+  const square = sheets['1:1']
+  const narrow = margins(square, 720, 0)
+  const short = margins(square, 0, 720)
+  const word = 'W'.repeat(42)
+  assert.equal(layout([word], { box: narrow }).error, 'tooWide')
+  assert.equal(layout([word.slice(1)], { box: narrow }).size, minimumSize)
+  assert.ok(layout([word], { box: short }).size > minimumSize)
+  const lines = ['潮', ...Array(27).fill('')]
+  assert.equal(layout(lines, { box: short }).error, 'tooTall')
+  assert.equal(layout(lines.slice(0, -1), { box: short }).size, minimumSize)
+  assert.ok(layout(lines, { box: narrow }).size > minimumSize)
+})

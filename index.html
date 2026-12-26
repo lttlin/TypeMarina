@@ -39,7 +39,8 @@
         <section class="stage">
           <div class="board">
             <canvas id="art" width="1800" height="2250" role="img"
-              aria-label="Poster preview" data-label="preview" aria-describedby="status"></canvas>
+              aria-label="Poster preview" data-label="preview" aria-describedby="status safeTitle safeSize problem"></canvas>
+            <p id="problem" role="status" class="problem"></p>
           </div>
           <div id="status" role="status" aria-atomic="true">
             <span id="dimensions"></span>
@@ -57,7 +58,6 @@
             <textarea id="words" rows="3" spellcheck="false" aria-describedby="count problem">AFTER
 THE TIDE
 潮落之后</textarea>
-            <p id="problem" role="status" class="problem"></p>
           </div>
           <div class="row">
             <div>
@@ -99,10 +99,43 @@ THE TIDE
             </div>
             <input type="range" id="space" min="90" max="160" step="1" value="108" />
           </div>
-          <label class="grid-toggle">
-            <input id="guides" type="checkbox" checked />
-            <span data-i18n="grid">Show grid in preview</span>
-          </label>
+          <div id="margins" role="group" aria-labelledby="safeTitle">
+            <div class="safe-heading">
+              <h2 id="safeTitle" data-i18n="safeArea">Safe area</h2>
+              <output id="safeSize" for="marginX marginY ratio" aria-labelledby="safeTitle"></output>
+              <button type="button" id="resetMargins" data-label="resetMargins" aria-label="Reset margins">
+                <span aria-hidden="true">↺</span><span data-i18n="reset">Reset</span>
+              </button>
+            </div>
+            <div class="row">
+              <div>
+                <div class="pair">
+                  <label for="marginX" data-i18n="horizontal">Horizontal</label>
+                  <span id="marginXValue" aria-hidden="true"></span>
+                </div>
+                <input type="range" id="marginX" min="0" max="720" step="1" value="108" />
+              </div>
+              <div>
+                <div class="pair">
+                  <label for="marginY" data-i18n="vertical">Vertical</label>
+                  <span id="marginYValue" aria-hidden="true"></span>
+                </div>
+                <input type="range" id="marginY" min="0" max="720" step="1" value="126" aria-describedby="clearance" />
+              </div>
+            </div>
+            <small id="clearance"></small>
+            <div class="margin-actions">
+              <label>
+                <input type="checkbox" id="linkMargins" aria-describedby="linkHint" />
+                <span data-i18n="link">Link margins</span>
+              </label>
+              <span class="sr-only" id="linkHint" data-i18n="linkHint">Linking copies the horizontal margin to the vertical margin.</span>
+              <label>
+                <input type="checkbox" id="guides" checked />
+                <span data-i18n="grid">Show guides</span>
+              </label>
+            </div>
+          </div>
           <div>
             <button id="save" type="button" aria-describedby="problem feedback" disabled>
               <span id="saveLabel">Download PNG</span><span aria-hidden="true">↓</span>

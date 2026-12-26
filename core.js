@@ -7,6 +7,9 @@ const sheets = {
 }
 const minimumSize = 12
 const limit = 320
+const marginDefaults = { x: 108, y: 126 }
+const maxMargin = 720
+const imprintClearance = 194
 const languages = ['en', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'es']
 
 function detectLanguage(preferences, fallback) {
@@ -43,8 +46,15 @@ function readHeadline(value) {
   return { count, lines: text.split('\n'), error: visible.test(text) ? null : 'empty' }
 }
 
-function margins({ width, height }) {
-  return { left: 108, right: width - 108, top: 194, bottom: height - 126 }
+// Margins are native pixels per edge. The edition mark stays on the paper,
+// so even a zero vertical margin must keep the headline below the mark.
+function margins({ width, height }, horizontal, vertical) {
+  const bounded = (value, fallback) => Number.isFinite(value)
+    ? Math.max(0, Math.min(maxMargin, Math.round(value)))
+    : fallback
+  const x = bounded(horizontal, marginDefaults.x)
+  const y = bounded(vertical, marginDefaults.y)
+  return { left: x, right: width - x, top: Math.max(imprintClearance, y), bottom: height - y }
 }
 
 // Use the proportional estimate as a first guess, never as the final ink bounds.
@@ -58,8 +68,7 @@ function fitText(widthAt100, lines, spacing, size, width = 1560, height = 1970) 
 
 // Measure whole lines at each candidate size. Font fallback, overhangs and
 // bitmap emoji can all change the ink bounds as the font size changes.
-function layoutText({ lines, sheet, size, spacing, align }, measure) {
-  const box = margins(sheet)
+function layoutText({ lines, sheet, box = margins(sheet), size, spacing, align }, measure) {
   const inset = 4
   const width = box.right - box.left - 2 * inset
   const height = box.bottom - box.top - 2 * inset
@@ -69,6 +78,7 @@ function layoutText({ lines, sheet, size, spacing, align }, measure) {
     const step = Math.round(px * spacing / 100)
     const rows = []
     let top = Infinity, bottom = -Infinity, baseline = 0
+    let inkBottom = -Infinity
     let adjusted = false
     for (const text of lines) {
       const metrics = visible.test(text) ? measure(text, px) : null
@@ -81,11 +91,12 @@ function layoutText({ lines, sheet, size, spacing, align }, measure) {
       const descent = metrics ? metrics.actualBoundingBoxDescent : px * 0.2
       if (rows.length) {
         baseline += step
-        if (metrics && baseline - ascent <= bottom) {
-          baseline = Math.ceil(bottom + ascent + 1)
+        if (metrics && baseline - ascent <= inkBottom) {
+          baseline = Math.ceil(inkBottom + ascent + 1)
           adjusted = true
         }
       }
+      if (metrics) inkBottom = baseline + descent
       top = Math.min(top, baseline - ascent)
       bottom = Math.max(bottom, baseline + descent)
       if (bottom - top > height) return { error: 'tooTall' }
@@ -119,6 +130,7 @@ function layoutText({ lines, sheet, size, spacing, align }, measure) {
 
 if (typeof module !== 'undefined') {
   module.exports = {
-    sheets, minimumSize, limit, languages, detectLanguage, readHeadline, margins, fitText, layoutText,
+    sheets, minimumSize, limit, marginDefaults, maxMargin, imprintClearance,
+    languages, detectLanguage, readHeadline, margins, fitText, layoutText,
   }
 }

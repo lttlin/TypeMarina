@@ -15,7 +15,7 @@ const inks = [
   ['#161719', '#fef6da', '#badb66'],
 ]
 
-let strings, headline, layout
+let strings, headline, layout, safeBox
 let saving = false, failed = false
 
 function translate(key, value) {
@@ -66,10 +66,14 @@ function initLanguage() {
 
 function updateStatus() {
   const pixels = (n) => translate('pixels', n)
-  for (const [id, value] of [['size', pixels(val('size'))], ['space', translate('percent', val('space'))]]) {
+  for (const id of ['size', 'space', 'marginX', 'marginY']) {
+    const value = id === 'space' ? translate('percent', val(id)) : pixels(val(id))
     setText(id + 'Value', value)
     $(id).setAttribute('aria-valuetext', value)
   }
+  const { left, top, right, bottom } = safeBox
+  setText('safeSize', pixels((right - left) + ' × ' + (bottom - top)))
+  setText('clearance', translate('clearance', pixels(imprintClearance)))
   $('count').textContent = headline.count > limit
     ? translate('over', limit)
     : headline.count + ' / ' + limit
@@ -108,15 +112,19 @@ function showPreview() {
   if (!preview || !printCtx) return
   preview.drawImage(sheet, 0, 0)
   if (!$('guides').checked) return
-  const { left, right, top, bottom } = margins(art)
+  const { left, right, top, bottom } = safeBox
   // Keep each guide about one CSS pixel wide even on a small phone.
   const stroke = Math.ceil(art.width / (art.clientWidth || 450))
   const half = Math.floor(stroke / 2)
-  preview.fillStyle = inks[val('color')][1] + '2a'
+  const ink = inks[val('color')][1]
+  preview.fillStyle = ink + '22'
   for (let i = 0; i <= 6; i++) {
     preview.fillRect(left + i * (right - left) / 6 - half, 0, stroke, art.height)
   }
   for (const y of [top, bottom]) preview.fillRect(0, y - half, art.width, stroke)
+  preview.lineWidth = stroke
+  preview.strokeStyle = ink + '80'
+  preview.strokeRect(left, top, right - left, bottom - top)
 }
 
 function typeface(size) {
@@ -127,6 +135,7 @@ function render() {
   failed = false
   headline = readHeadline($('words').value)
   const format = sheets[$('ratio').value]
+  safeBox = margins(format, val('marginX'), val('marginY'))
   for (const canvas of [art, sheet]) {
     if (canvas.width !== format.width) canvas.width = format.width
     if (canvas.height !== format.height) canvas.height = format.height
@@ -140,7 +149,7 @@ function render() {
   drawPaper(...inks[val('color')])
   layout = headline.error ? { error: headline.error } : layoutText({
     lines: headline.lines,
-    sheet: format,
+    box: safeBox,
     size: val('size'),
     spacing: val('space'),
     align: document.querySelector('[name="align"]:checked').value,
@@ -185,9 +194,20 @@ $('save').addEventListener('click', () => {
   }
 })
 
-document.querySelector('.tools').addEventListener('input', (event) => {
-  if (event.target === $('guides')) showPreview()
-  else render()
+$('resetMargins').addEventListener('click', () => {
+  $('linkMargins').checked = false
+  $('marginX').value = marginDefaults.x
+  $('marginY').value = marginDefaults.y
+  render()
+})
+
+document.querySelector('.tools').addEventListener('input', ({ target }) => {
+  if (target === $('guides')) return showPreview()
+  if ($('linkMargins').checked) {
+    if (target === $('marginY')) $('marginX').value = target.value
+    if (target === $('marginX') || target === $('linkMargins')) $('marginY').value = $('marginX').value
+  }
+  render()
 })
 
 initLanguage()
